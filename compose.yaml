@@ -1,0 +1,19 @@
+# n8n en local dans Docker. Odoo est utilisé en ligne (Odoo Online) et Ollama tourne sur le PC Windows.
+services:
+  n8n:
+    image: n8nio/n8n:latest        # conseil : figer une version précise (ex. 3.4.5)
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Africa/Casablanca
+      - TZ=Africa/Casablanca
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # n8n joint Ollama via host.docker.internal:11434
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:

@@ -1,21 +1,12 @@
+# Secrets : ne JAMAIS publier de clé API ou de mot de passe
+.env
+*.key
+*secret*
 # Python
 __pycache__/
-*.py[cod]
-venv/
+*.pyc
 .venv/
-.env
-
-# Streamlit
-.streamlit/secrets.toml
-
-# IDE
-.vscode/
-.idea/
-
-# System
+# Données locales n8n et système
+.n8n/
 .DS_Store
 Thumbs.db
-
-# Temporary files
-*.log
-*.tmp

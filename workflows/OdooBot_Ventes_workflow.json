@@ -1,0 +1,811 @@
+{
+  "name": "OdooBot Ventes",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "odoo-chat",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -176,
+        -256
+      ],
+      "id": "d67e7def-5c20-41ba-8e2a-c98f9b4de75d",
+      "name": "Webhook",
+      "webhookId": "4905989b-2d97-41ae-837f-cc4ca88b6f24"
+    },
+    {
+      "parameters": {
+        "jsCode": "const periode = $('Routeur').first().json.periode;\nconst lignes = $input.all().map(i => i.json).filter(o =>\n  o.state === 'sale' && o.amount_total !== undefined && (o.date_order || '').startsWith(periode));\nconst total = lignes.reduce((s, o) => s + o.amount_total, 0);\nreturn [{ json: { intention: 'ca', donnees: {\n  periode,\n  nombre_commandes_confirmees: lignes.length,\n  chiffre_affaires: Math.round(total * 100) / 100\n} } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        -400
+      ],
+      "id": "e05efeb0-4e5c-4167-9768-7a363a66c8de",
+      "name": "Code CA"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"reponse\": $json.text || \"Bonjour, comment puis-je vous aider ?\" } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        928,
+        400
+      ],
+      "id": "a5366bbf-627d-4eac-b36d-7320e224d753",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const l = $input.all().map(i => i.json).filter(o => ['draft', 'sent'].includes(o.state));\nconst total = l.reduce((s, o) => s + o.amount_total, 0);\nreturn [{ json: { intention: 'devis_en_attente', donnees: {\n  nombre_devis: l.length,\n  montant_total: Math.round(total * 100) / 100,\n  liste: l.map(o => o.name + ' : ' + o.amount_total)\n} } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        -240
+      ],
+      "id": "68c3f329-a610-4149-9264-b2769b20e5de",
+      "name": "Code Devis"
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": {
+          "__rl": true,
+          "value": "sale.order",
+          "mode": "list",
+          "cachedResultName": "Sales Order"
+        },
+        "returnAll": true,
+        "options": {},
+        "filters": {
+          "filter": [
+            {
+              "fieldName": "state",
+              "value": "sale"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -400
+      ],
+      "id": "dc693263-8a5a-4ba5-b6e0-9e58f51f6175",
+      "name": "Odoo CA",
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "",
+          "name": "Odoo Ventes"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": {
+          "__rl": true,
+          "value": "sale.order",
+          "mode": "list",
+          "cachedResultName": "Sales Order"
+        },
+        "returnAll": true,
+        "options": {
+          "fieldsList": "name,state,amount_total,date_order"
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -240
+      ],
+      "id": "93675812-8da0-4417-a3e1-fb83cd2bf0f7",
+      "name": "Odoo Devis",
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "",
+          "name": "Odoo Ventes"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": {
+          "__rl": true,
+          "value": "sale.order",
+          "mode": "list",
+          "cachedResultName": "Sales Order"
+        },
+        "returnAll": true,
+        "options": {
+          "fieldsList": "name,state,date_order"
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -80
+      ],
+      "id": "fc4fae6a-a32d-42a9-aadc-974dc28b7aa5",
+      "name": "Odoo Commandes",
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "",
+          "name": "Odoo Ventes"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": {
+          "__rl": true,
+          "value": "sale.order",
+          "mode": "list",
+          "cachedResultName": "Sales Order"
+        },
+        "returnAll": true,
+        "options": {
+          "fieldsList": "partner_id,amount_total,state"
+        },
+        "filters": {
+          "filter": [
+            {
+              "fieldName": "state",
+              "value": "sale"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 2,
+      "position": [
+        272,
+        80
+      ],
+      "id": "742929fb-3cee-4ad1-ba30-a5172c9d4ae5",
+      "name": "Odoo Clients",
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "",
+          "name": "Odoo Ventes"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $('Routeur').first().json;\nconst periode = r.periode;\nconst l = $input.all().map(i => i.json).filter(o => o.state === 'sale');\nconst mois = new Date().toISOString().slice(0, 7);\nconst dansPeriode = l.filter(o => (o.date_order || '').startsWith(periode));\nreturn [{ json: { intention: 'commandes', donnees: {\n  periode,\n  commandes_confirmees: dansPeriode.length,\n  dont_ce_mois: l.filter(o => (o.date_order || '').startsWith(mois)).length,\n  liste: r.liste\n    ? dansPeriode.map(o => o.name + ' (' + (o.date_order || '').slice(0, 10) +\n        (o.amount_total !== undefined ? ', ' + o.amount_total : '') + ')')\n    : []\n} } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        -80
+      ],
+      "id": "7b1a3ee6-1d43-4335-af11-c20188534128",
+      "name": "Code Commandes"
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = {};\nfor (const i of $input.all()) {\n  const o = i.json;\n  if (o.amount_total === undefined) continue;\n  if (o.state && o.state !== 'sale') continue;\n  const p = o.partner_id;\n  const nom = Array.isArray(p) ? p[1] : ('Client ' + p);\n  t[nom] = (t[nom] || 0) + o.amount_total;\n}\nconst top = Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 5)\n  .map(([client, montant]) => ({ client, montant: Math.round(montant * 100) / 100 }));\nreturn [{ json: { intention: 'top_clients', donnees: { top5: top } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        80
+      ],
+      "id": "0015f37a-9352-4dfe-a326-7345506d5409",
+      "name": "Code Top Clients"
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": {
+          "__rl": true,
+          "value": "sale.order.line",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {
+          "fieldsList": "product_id,name,product_uom_qty,state"
+        },
+        "filters": {
+          "filter": [
+            {
+              "fieldName": "state",
+              "value": "sale"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 2,
+      "position": [
+        272,
+        240
+      ],
+      "id": "0c68d366-ba83-4a79-99fb-21637fcc8165",
+      "name": "Odoo Lignes",
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "",
+          "name": "Odoo Ventes"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = {};\nfor (const i of $input.all()) {\n  const o = i.json;\n  if (o.product_uom_qty === undefined) continue;\n  if (o.state && o.state !== 'sale') continue;\n  const p = o.product_id;\n  const nom = Array.isArray(p) ? p[1] : (o.name || `Produit ${p}`);\n  t[nom] = (t[nom] || 0) + o.product_uom_qty;\n}\nconst top = Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 5)\n  .map(([produit, quantite]) => ({ produit, quantite }));\nreturn [{ json: { intention: 'top_produits', donnees: { top5: top } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        240
+      ],
+      "id": "7df13eca-1096-479d-b70d-8877f81613ee",
+      "name": "Code Top Produits"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst norm = s => String(s ?? '').toLowerCase()\n  .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\n\nconst regles = [\n  ['autre', /^\\s*(supprime|efface|annule|modifie|confirme|valide)|\\b(supprimer|effacer|annuler|modifier)\\b/],\n  ['autre', /\\b(cree|creer|prepare|preparer|fais|faire)\\b.*\\b(devis|commande)\\b/],\n  ['top_clients', /client/],\n  ['top_produits', /produit|article/],\n  ['devis_en_attente', /devis|non confirme|pas encore confirme/],\n  ['ca', /chiffre|\\bca\\b|vendu au total|total des ventes|montant vendu/],\n  ['commandes', /commande|vente/],\n];\nconst detecter = t => { const r = regles.find(([, m]) => m.test(t)); return r ? r[0] : null; };\n\nconst q = norm(item.body.question);\nconst prec = norm(item.body.precedente);\n\nlet intention = detecter(q);\nlet base = q;\n// Question de suite courte (\"lesquels ?\", \"les quels ?\", \"détails\") : on reprend la question précédente\nconst suite = q.split(/\\s+/).length <= 4 &&\n  /\\b(lesquel(le)?s?|les quel(le)?s|quel(le)?s|detail(s)?|liste|montre|affiche)\\b/.test(q);\nif (!intention && suite && prec) { intention = detecter(prec); base = prec; }\n\nlet periode = '';  // vide = tout l'historique\nif (/ce mois/.test(base)) periode = new Date().toISOString().slice(0, 7);\nif (/cette annee/.test(base)) periode = String(new Date().getFullYear());\nconst liste = suite || /\\b(quel(le)?s sont|liste|detail|montre|affiche|lesquel(le)?s)\\b/.test(q);\n\nreturn [{ json: { ...item, intention: intention || 'autre', periode, liste } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        0
+      ],
+      "id": "6379adb8-353c-4132-be21-37239fb224f5",
+      "name": "Routeur"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intention }}",
+                    "rightValue": "ca",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "c8bd3b16-fdf9-424a-bcb1-3b25dbd0fc09"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ca"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "d6587ae4-c2d4-444f-80a6-3d4054d7b625",
+                    "leftValue": "={{ $json.intention }}",
+                    "rightValue": "devis_en_attente",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "devis_en_attente"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "d8dbe469-523c-454a-9f05-506f53b8c2be",
+                    "leftValue": "={{ $json.intention }}",
+                    "rightValue": "commandes",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "commandes"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "470e1d7f-90a3-4cb5-8154-261d7361e24d",
+                    "leftValue": "={{ $json.intention }}",
+                    "rightValue": "top_clients",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "top_clients"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "d3b9e7f5-1ddb-4683-9d1b-74e03138c938",
+                    "leftValue": "={{ $json.intention }}",
+                    "rightValue": "top_produits",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "top_produits"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "e467e496-890c-4e16-9d33-0ae1dc0fdfa8",
+                    "leftValue": "={{ $json.intention }}",
+                    "rightValue": "autre",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "autre"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        16,
+        -64
+      ],
+      "id": "3e1db313-c16c-48dd-a612-2acbc595a21e",
+      "name": "Aiguilleur"
+    },
+    {
+      "parameters": {
+        "jsCode": "const { intention, donnees: d } = $input.first().json;\nconst q = String($('Webhook').first().json.body.question ?? '').toLowerCase();\nconst m = q.match(/top\\s*(\\d)/);\nconst n = m ? Math.min(Math.max(+m[1], 1), 5) : 5;\nconst liste = (cle, val) => d.top5.length\n  ? d.top5.slice(0, n).map((x, i) => `${i + 1}. ${x[cle]} (${x[val]})`).join(', ')\n  : 'aucune donnée';\nconst unSeul = /\\b(client|produit|article)\\b/.test(q) && !/\\b(top|liste|classement)\\b/.test(q);\n\nconst phrases = {\n  ca: () => `Le chiffre d'affaires confirmé ${d.periode ? 'sur la période ' + d.periode : 'au total'} est de ${d.chiffre_affaires} (${d.nombre_commandes_confirmees} commandes).`,\n  devis_en_attente: () => `${d.nombre_devis} devis sont en attente, pour un total de ${d.montant_total}. ${d.liste.join(', ')}`,\n  commandes: () => {\n    const base = d.periode\n      ? `${d.commandes_confirmees} commandes confirmées sur la période ${d.periode}`\n      : `${d.commandes_confirmees} commandes confirmées au total, dont ${d.dont_ce_mois} ce mois-ci`;\n    return d.liste && d.liste.length ? `${base} : ${d.liste.join(', ')}.` : `${base}.`;\n  },\n  top_clients: () => unSeul && d.top5.length\n    ? `Notre meilleur client est ${d.top5[0].client}, avec ${d.top5[0].montant} de commandes confirmées.`\n    : `Meilleurs clients par montant : ${liste('client', 'montant')}.`,\n  top_produits: () => unSeul && d.top5.length\n    ? `Notre produit le plus vendu est ${d.top5[0].produit}, avec ${d.top5[0].quantite} unités.`\n    : `Produits les plus vendus : ${liste('produit', 'quantite')}.`,\n};\nreturn [{ json: { text: phrases[intention]() } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        -112
+      ],
+      "id": "93e6a9df-63f8-4bfb-905c-97bad4bdc7b7",
+      "name": "Phrase exacte"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu es OdooBot, assistant commercial. Réponds en français, en 1 à 3 phrases, précisément à la question.\nUtilise uniquement les données ci-dessous. Ne calcule rien, n'invente rien. Garde les nombres écrits à l'identique.\nLe \"meilleur client\" est le premier du classement par montant. Le \"meilleur produit\" est le premier par quantité vendue. Réponds directement avec son nom et son chiffre, sans demander de critère.\n\nQuestion : {{ $('Webhook').first().json.body.question }}\nDonnées : {{ $json.text }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        816,
+        -112
+      ],
+      "id": "a3837dd8-ca52-4f71-98b4-7998debdf3b8",
+      "name": "Reformulation",
+      "onError": "continueRegularOutput",
+      "notes": "Question : {{ $('Routeur').first().json.body.question }}\nRéponse exacte : {{ $json.text }}\nReformule en français, en 2 phrases maximum, pour répondre à la question. Garde les chiffres et les noms exactement. N'ajoute rien."
+    },
+    {
+      "parameters": {
+        "model": "llama3.2:latest",
+        "options": {
+          "temperature": 0,
+          "keepAlive": "30m"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        720,
+        80
+      ],
+      "id": "90bef777-d602-464e-baf1-f4ceaf30f534",
+      "name": "Ollama Chat Model",
+      "notesInFlow": false,
+      "credentials": {
+        "ollamaApi": {
+          "id": "",
+          "name": "Ollama local"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Phrase exacte').first().json.text;\nconst ia = ($input.first().json.text || '').trim();\nconst nombres = s => s.replace(/(^|[\\s:,])\\d+\\.\\s/g, '$1').match(/\\d+(?:\\.\\d+)?/g) || [];\nconst a = nombres(base), b = nombres(ia);\nconst refus = /je ne (peux|sais)|impossible|d[ée]sol[ée]/i.test(ia);\nconst ok = ia && !refus && b.length > 0 && b.every(x => a.includes(x));\nreturn [{ json: { text: ok ? ia : base } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        144
+      ],
+      "id": "5a4b0afc-72c9-4c73-a718-a99318699d67",
+      "name": "Controle des nombres"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu es OdooBot, un assistant des ventes Odoo. Réponds en français, poliment, en 1 ou 2 phrases.\nRègles :\n- Si le message est une salutation, salue et demande comment tu peux aider.\n- Si on te remercie ou dit au revoir, réponds simplement.\n- Tu ne peux rien créer, modifier ni supprimer. Si on le demande, dis que ce n'est pas encore possible.\n- Ne donne jamais de chiffre ni d'information sur l'entreprise.\n- Pour tout autre sujet, dis que tu réponds aux questions sur le chiffre d'affaires, les devis, les commandes, les clients et les produits.\nMessage de l'utilisateur : {{ $('Webhook').first().json.body.question }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        288,
+        416
+      ],
+      "id": "df17fba5-b05b-4e6b-a27f-7cacd0c0d43a",
+      "name": "Chat General",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "llama3.2:latest",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        288,
+        592
+      ],
+      "id": "ad9ffcd0-1db6-42fa-af21-3331299a67bb",
+      "name": "Ollama Chat Model1",
+      "credentials": {
+        "ollamaApi": {
+          "id": "",
+          "name": "Ollama local"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Routeur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code CA": {
+      "main": [
+        [
+          {
+            "node": "Phrase exacte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo CA": {
+      "main": [
+        [
+          {
+            "node": "Code CA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo Devis": {
+      "main": [
+        [
+          {
+            "node": "Code Devis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo Commandes": {
+      "main": [
+        [
+          {
+            "node": "Code Commandes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo Clients": {
+      "main": [
+        [
+          {
+            "node": "Code Top Clients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo Lignes": {
+      "main": [
+        [
+          {
+            "node": "Code Top Produits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Devis": {
+      "main": [
+        [
+          {
+            "node": "Phrase exacte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Commandes": {
+      "main": [
+        [
+          {
+            "node": "Phrase exacte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Top Clients": {
+      "main": [
+        [
+          {
+            "node": "Phrase exacte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Top Produits": {
+      "main": [
+        [
+          {
+            "node": "Phrase exacte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Routeur": {
+      "main": [
+        [
+          {
+            "node": "Aiguilleur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aiguilleur": {
+      "main": [
+        [
+          {
+            "node": "Odoo CA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odoo Devis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odoo Commandes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odoo Clients",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odoo Lignes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chat General",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phrase exacte": {
+      "main": [
+        [
+          {
+            "node": "Reformulation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reformulation": {
+      "main": [
+        [
+          {
+            "node": "Controle des nombres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Reformulation",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Controle des nombres": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat General": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Chat General",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {}
+}
